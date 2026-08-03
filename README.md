@@ -182,20 +182,3 @@ Optuna uses Tree-structured Parzen Estimators (Bayesian optimisation) to intelli
 
 **Why SHAP for explainability?**
 SHAP provides consistent, theoretically-grounded feature attributions. TreeSHAP runs in O(TLD) time for tree ensembles, making it practical for production debugging.
-
----
-
-## Interview talking points
-
-- "I used stratified splits to preserve the 0.17% fraud rate across train/val/test"
-- "The scaler is fit only on training data to prevent data leakage during cross-validation"
-- "Optuna's TPE sampler found better hyperparameters than grid search in fewer trials"
-- "PR-AUC is the primary metric because ROC-AUC is uninformative on highly imbalanced data"
-- "SHAP values show that V14 and V4 are the strongest fraud indicators, consistent with the dataset's known characteristics"
-- "The drift monitor compares live traffic distributions against the training reference dataset and alerts if >10% of features drift"
-
----
-
-## License
-
-MIT
