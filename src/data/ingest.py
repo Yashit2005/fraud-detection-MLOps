@@ -5,6 +5,7 @@ Dataset: Kaggle Credit Card Fraud Detection
 """
 
 import os
+import json
 import logging
 import pandas as pd
 import numpy as np
@@ -113,6 +114,20 @@ def split_and_process(
     train.to_parquet(f"{output_dir}/train.parquet", index=False)
     val.to_parquet(f"{output_dir}/val.parquet", index=False)
     test.to_parquet(f"{output_dir}/test.parquet", index=False)
+    # The serving API receives raw transaction fields, while models are trained
+    # on engineered/scaled values. Persist the training-only statistics so
+    # serving can reproduce that transformation exactly.
+    preprocessing_stats = {
+        "scaler_columns": existing_scale_cols,
+        "scaler_mean": scaler.mean_.tolist(),
+        "scaler_scale": scaler.scale_.tolist(),
+        "amount_mean": float(df["Amount"].mean()),
+        "amount_std": float(df["Amount"].std()),
+        "high_amount_cutoff": float(df["Amount"].quantile(0.9)),
+    }
+    Path(f"{output_dir}/preprocessing.json").write_text(
+        json.dumps(preprocessing_stats, indent=2), encoding="utf-8"
+    )
     logger.info(f"Saved processed splits to {output_dir}/")
 
     return {"train": train, "val": val, "test": test, "scaler": scaler}
