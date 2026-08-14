@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fraud Detection — Interactive Demo</title>
+<meta name="description" content="Score credit-card transactions against a tuned XGBoost fraud model. Pick a ready-made example or move the sliders and watch the probability change.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="masthead">
+  <div class="shell masthead-inner">
+    <div>
+      <h1>Credit&nbsp;card fraud detection</h1>
+      <p class="lede">
+        A tuned XGBoost model scoring the anonymised Kaggle fraud dataset. Load one of the
+        seven example transactions below, or move any input and watch the probability respond.
+      </p>
+    </div>
+    <div class="badges">
+      <span class="badge" id="mode-badge" data-state="loading">Loading model…</span>
+      <span class="badge muted" id="model-badge"></span>
+    </div>
+  </div>
+</header>
+
+<main class="shell layout">
+
+  <!-- ------------------------------------------------------------------ -->
+  <section class="col-inputs">
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Ready-made examples</h2>
+        <p>Real transactions from the held-out test split, chosen to cover the full range of outcomes — including the ones the model gets wrong.</p>
+      </div>
+      <div class="examples" id="examples"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head row">
+        <div>
+          <h2>Transaction inputs</h2>
+          <p><code>V1</code>–<code>V28</code> are the dataset's PCA components. They have no published meaning — that is the point of the anonymisation.</p>
+        </div>
+        <button class="ghost" id="reset" type="button">Reset to typical</button>
+      </div>
+
+      <div class="field-grid primary" id="primary-fields"></div>
+
+      <details class="v-block" open>
+        <summary><span>PCA components <code>V1</code>–<code>V28</code></span><span class="chev" aria-hidden="true"></span></summary>
+        <div class="field-grid" id="v-fields"></div>
+      </details>
+    </div>
+
+    <div class="panel" id="batch-panel" hidden>
+      <div class="panel-head">
+        <h2>Score a file</h2>
+        <p>Available because this page is served by the API. Upload a CSV with <code>Time</code>, <code>Amount</code> and <code>V1</code>–<code>V28</code> columns — up to 1,000 rows — and every row is scored through <code>POST /predict/csv</code>.</p>
+      </div>
+      <form id="csv-form" class="csv-form">
+        <input type="file" name="file" accept=".csv" required>
+        <button type="submit">Score file</button>
+      </form>
+      <div id="csv-result" class="csv-result" hidden></div>
+    </div>
+
+  </section>
+
+  <!-- ------------------------------------------------------------------ -->
+  <section class="col-result">
+    <div class="panel result" id="result-panel">
+
+      <div class="gauge-wrap">
+        <svg class="gauge" viewBox="0 0 200 116" role="img" aria-labelledby="gauge-title">
+          <title id="gauge-title">Fraud probability gauge</title>
+          <path class="gauge-track" d="M16 104 A 84 84 0 0 1 184 104" />
+          <path class="gauge-fill" id="gauge-fill" d="M16 104 A 84 84 0 0 1 184 104" />
+          <line class="gauge-tick" id="gauge-tick" x1="100" y1="9" x2="100" y2="31" />
+        </svg>
+        <div class="gauge-readout">
+          <output class="score" id="score">—</output>
+          <span class="score-label">fraud probability</span>
+        </div>
+      </div>
+
+      <div class="verdict" id="verdict" data-state="idle">
+        <strong id="verdict-title">Pick an example to begin</strong>
+        <span id="verdict-note">Nothing scored yet.</span>
+      </div>
+
+      <div class="truth" id="truth" hidden>
+        <span class="truth-label">Labelled outcome</span>
+        <span class="truth-value" id="truth-value"></span>
+      </div>
+
+      <div class="control">
+        <label for="threshold">
+          Decision threshold
+          <output id="threshold-out">50%</output>
+        </label>
+        <input type="range" id="threshold" min="1" max="99" step="1" value="50">
+        <p class="hint">Lower it to catch more fraud and accept more false alarms. Raise it to spare genuine customers and let weak fraud through.</p>
+      </div>
+
+      <div class="derived">
+        <h3>Engineered features</h3>
+        <p class="hint">Computed from <code>Time</code> and <code>Amount</code> before the model sees the row — the same code path serving uses.</p>
+        <dl id="derived-list"></dl>
+      </div>
+
+      <div class="impact">
+        <h3>What is driving this score</h3>
+        <p class="hint">Each bar is the change in probability if that one input were replaced by its dataset median, holding everything else fixed.</p>
+        <div id="impact-list" class="impact-list"></div>
+      </div>
+
+    </div>
+  </section>
+
+</main>
+
+<footer class="shell foot">
+  <p>
+    Model, preprocessing statistics and examples are exported from the MLflow Production
+    version by <code>scripts/export_web_model.py</code>; the trees are evaluated in your
+    browser, so nothing you type is sent anywhere.
+  </p>
+  <p class="foot-note">
+    Educational demo built on the
+    <a href="https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud">Kaggle credit-card fraud dataset</a>.
+    Not a substitute for a real fraud decisioning system.
+  </p>
+</footer>
+
+<script src="model.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
